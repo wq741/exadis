@@ -11,7 +11,7 @@
 #include "functions.h"
 #include "cli_parser.h"
 
-using namespace ExaDiS;
+using namespace ExaDiS;  #允许使用ExaDiS命名空间中的函数和类
 using namespace ExaDiS::tools;
 
 /*---------------------------------------------------------------------------

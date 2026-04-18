@@ -57,12 +57,12 @@ public:
         int maxsteps = 0;
         double stopval = 0.0;
         Stepper(int _type, int _maxsteps) : type(_type), maxsteps(_maxsteps) {}
-        Stepper(int _type, double _stopval) : type(_type), stopval(_stopval) {}
+        Stepper(int _type, double _stopval) : type(_type), stopval(_stopval) {}   #创建一个Stepper对象，指定类型和对应的值
         Stepper& operator=(int nsteps) { type = NUM_STEPS; maxsteps = nsteps; return *this; }
         bool iterate(ExaDiSApp* exadis);
     };
-    static Stepper NUM_STEPS(int nsteps) { return Stepper(Stepper::NUM_STEPS, nsteps); }
-    static Stepper MAX_STEPS(int maxsteps) { return Stepper(Stepper::MAX_STEPS, maxsteps); }
+    static Stepper NUM_STEPS(int nsteps) { return Stepper(Stepper::NUM_STEPS, nsteps); }   #创建一个Stepper对象，配置为基于步数的限制，并将其返回
+    static Stepper MAX_STEPS(int maxsteps) { return Stepper(Stepper::MAX_STEPS, maxsteps); }#最大步数限制的Stepper对象
     static Stepper MAX_STRAIN(double maxstrain) { return Stepper(Stepper::MAX_STRAIN, maxstrain); }
     static Stepper MAX_TIME(double maxtime) { return Stepper(Stepper::MAX_TIME, maxtime); }
     static Stepper MAX_WALLTIME(double maxtime) { return Stepper(Stepper::MAX_WALLTIME, maxtime); }
@@ -70,7 +70,7 @@ public:
     struct Prop {
         enum fields {STEP, STRAIN, STRESS, DENSITY, NNODES, NSEGS, DT, TIME, WALLTIME, EDIR, RORIENT, ALLSTRESS};
         static fields get_field(std::string& name) {
-            if (name == "Step" || name == "step") return STEP;
+            if (name == "Step" || name == "step") return STEP;      #检查输入的字符串是否与"Step"或"step"匹配，如果匹配则返回STEP枚举值，表示当前的属性是步数
             else if (name == "Strain" || name == "strain") return STRAIN;
             else if (name == "Stress" || name == "stress") return STRESS;
             else if (name == "Density" || name == "density") return DENSITY;

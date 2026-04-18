@@ -70,12 +70,12 @@ class ExaDisNet(DisNet_Base):
         elif len(args) == 0:
             self.net = pyexadis.ExaDisNet()
         else:
-            raise ValueError('Invalid number of arguments in ExaDisNet()')
+            raise ValueError('Invalid number of arguments in ExaDisNet()')  #支持三种构造方式：1) ExaDisNet(cell, nodes, segs)，2) ExaDisNet(pyexadis.ExaDisNet)，3) ExaDisNet()空构造
         
     def read_paradis(self, datafile, verbose=True):
         self.net = pyexadis.read_paradis(datafile, verbose)
         return self
-    read_data = read_paradis
+    read_data = read_paradis  #从文件读取网络数据，支持paradis格式（read_paradis）和通用格式（read_data，实际调用read_paradis）
         
     def write_data(self, datafile):
         self.net.write_data(datafile)
@@ -85,7 +85,7 @@ class ExaDisNet(DisNet_Base):
         G = generate_prismatic_config(crystal, Lbox, num_loops, radius, maxseg=maxseg,
                                       Rorient=Rorient, seed=seed, uniform=uniform)
         self.net = G.net
-        return self
+        return self  #调用外部工具函数生成位错网络配置，支持生成均匀分布的棱柱形环状位错（generate_prismatic_config）和随机分布的线状位错（generate_line_config）
         
     def generate_line_config(self, crystal, Lbox, num_lines, theta=None, maxseg=-1, Rorient=None, seed=-1, verbose=True):
         from pyexadis_utils import generate_line_config
@@ -94,7 +94,7 @@ class ExaDisNet(DisNet_Base):
         self.net = G.net
         return self
     
-    def import_data(self, data):
+    def import_data(self, data):  #从数据字典导入网络数据，数据字典包含晶胞信息（cell）和节点/线段信息（nodes/segs），并转换为pyexadis.ExaDisNet对象
         cell = data.get("cell")
         cell = pyexadis.Cell(h=cell.get("h"), origin=cell.get("origin"), is_periodic=cell.get("is_periodic"))
         nodes = data.get("nodes")
@@ -104,7 +104,7 @@ class ExaDisNet(DisNet_Base):
         self.net.import_data(cell=cell, nodes=nodes_array, segs=segs_array)
         return self
     
-    def export_data(self):
+    def export_data(self):  #导出网络数据为字典格式，包含晶胞信息（cell）和节点/线段信息（nodes/segs），并转换为numpy数组格式，方便后续处理和分析
         cell = self.net.get_cell()
         cell = {"h": np.array(cell.h), "origin": np.array(cell.origin), "is_periodic": cell.is_periodic()}
         nodes = self.get_nodes_data()
@@ -114,7 +114,7 @@ class ExaDisNet(DisNet_Base):
     
     @property
     def cell(self):
-        return self.net.get_cell()
+        return self.net.get_cell()  #返回网络的晶胞信息，包括晶胞尺寸（h）、原点位置（origin）和周期性标志（is_periodic），以pyexadis.Cell对象的形式返回
     
     def num_nodes(self):
         return self.net.number_of_nodes()
@@ -122,7 +122,7 @@ class ExaDisNet(DisNet_Base):
     def num_segments(self):
         return self.net.number_of_segs()
         
-    def is_sane(self):
+    def is_sane(self):  #检查网络的合理性，确保网络结构没有错误或不一致的地方，例如检查节点和线段的连接关系、晶胞信息的正确性等，返回布尔值表示网络是否合理
         return self.net.is_sane()
     
     def get_nodes_data(self):
@@ -133,7 +133,7 @@ class ExaDisNet(DisNet_Base):
             "positions": nodes_array[:,2:5],
             "constraints": nodes_array[:,5:6].astype(int)
         }
-        return nodes_dict
+        return nodes_dict  #返回网络的节点数据，包括节点标签（tags）、位置（positions）和约束条件（constraints），以字典形式返回，其中标签是一个二维整数数组，位置是一个三维浮点数组，约束条件是一个一维整数数组
     
     def get_tags(self):
         return self.get_nodes_data()["tags"]
@@ -141,10 +141,10 @@ class ExaDisNet(DisNet_Base):
     def get_positions(self):
         return self.get_nodes_data()["positions"]
     
-    def get_forces(self):
+    def get_forces(self):  #返回网络的节点力数据，以numpy数组形式返回，其中每行对应一个节点的力向量，包含三个分量（fx, fy, fz），如果没有力数据则返回一个空数组
         return np.array(self.net.get_forces())
         
-    def get_velocities(self):
+    def get_velocities(self):  #返回网络的节点速度数据，以numpy数组形式返回，其中每行对应一个节点的速度向量，包含三个分量（vx, vy, vz），如果没有速度数据则返回一个空数组
         return np.array(self.net.get_velocities())
         
     def get_segs_data(self):
@@ -217,15 +217,15 @@ class CalForce:
     """
     def __init__(self, state: dict, force_mode: str='LineTension', **kwargs) -> None:
         self.force_mode = force_mode
-        self.params = get_exadis_params(state)
+        self.params = get_exadis_params(state)  #从状态字典中获取ExaDiS的全局参数对象，包括位错模量（burgmag）、剪切模量（mu）、泊松比（nu）、晶格常数（a）等，以及一些计算相关的参数，如最大/最小线段长度（maxseg/minseg）、邻近距离（rann）和相对容差（rtol）等，这些参数将用于后续的力计算模块中
         self.mu = self.params.mu
         self.nu = self.params.nu
-        Ec = kwargs.get('Ec', -1.0)
-        Ecore_junc_fact = kwargs.get('Ec_junc_fact', 1.0)
-        coreparams = pyexadis.Force.CORE_SELF_PKEXT.Params(Ec, Ecore_junc_fact)
+        Ec = kwargs.get('Ec', -1.0) #位错核心能量（Ec），如果在参数字典中没有提供，则默认为-1.0，表示使用ExaDiS的默认核心能量计算方法；如果提供了Ec值，则将其用于后续的力计算模块中，特别是在计算位错线张力和核心修正等方面会用到核心能量参数
+        Ecore_junc_fact = kwargs.get('Ec_junc_fact', 1.0) #位错交叉结点的核心能量修正因子（Ecore_junc_fact），用于调整位错交叉结点处的核心能量，以考虑交叉结点对力计算的影响，默认为1.0，表示不进行修正；如果提供了不同的值，可以用来增强或减弱交叉结点处的核心能量，从而影响力计算结果，特别是在处理复杂网络结构时可能需要调整该参数以获得更准确的力计算结果
+        coreparams = pyexadis.Force.CORE_SELF_PKEXT.Params(Ec, Ecore_junc_fact) #
         
         if self.force_mode in ['LineTension', 'LINE_TENSION_MODEL']:
-            self.force = pyexadis.Force.LINE_TENSION_MODEL.make(params=self.params, coreparams=coreparams)
+            self.force = pyexadis.Force.LINE_TENSION_MODEL.make(params=self.params, coreparams=coreparams) #根据指定的力计算模式（force_mode）选择相应的力计算模型，并使用之前获取的全局参数（params）和核心能量参数（coreparams）来创建对应的力计算对象（self.force），例如如果force_mode是'LineTension'或'LINE_TENSION_MODEL'，则创建一个线张力模型的力计算对象；如果force_mode是'CUTOFF_MODEL'，则需要额外获取cutoff参数来创建一个截断模型的力计算对象；如果force_mode是'DDD_FFT_MODEL'或'SUBCYCLING_MODEL'，则需要获取网格尺寸（Ngrid）和晶胞信息（cell）来创建对应的力计算对象；如果force_mode是'GLOBAL_MODEL'，则需要获取一个包含多个力贡献的列表（force_list）来创建一个全局模型的力计算对象；如果force_mode不在上述选项中，则抛出一个错误提示未知的力计算模式
         
         elif self.force_mode == 'CUTOFF_MODEL':
             cutoff = get_module_arg('CalForce::'+self.force_mode, kwargs, 'cutoff')
@@ -281,7 +281,7 @@ class CalForce:
         else:
             raise ValueError('Unknown force %s' % force_mode)
             
-    def NodeForce(self, N: DisNetManager, state: dict, pre_compute=True) -> dict:
+    def NodeForce(self, N: DisNetManager, state: dict, pre_compute=True) -> dict: #计算网络的节点力，并将结果存储在状态字典中，首先检查状态字典中是否包含外加应力（applied_stress），如果没有则抛出错误提示缺少必要的参数；然后获取网络对象G，并调用之前创建的力计算对象（self.force）的compute_force方法来计算节点力，传入网络对象、外加应力和预计算标志（pre_compute）等参数；最后将计算得到的节点力（f）和对应的节点标签（nodeforcetags）存储在状态字典中，并返回更新后的状态字典
         if not "applied_stress" in state: raise KeyError('No applied stress found for force calculation')
         applied_stress = state["applied_stress"]
         G = N.get_disnet(ExaDisNet)
@@ -290,12 +290,12 @@ class CalForce:
         state["nodeforcetags"] = G.get_tags()
         return state
     
-    def PreCompute(self, N: DisNetManager, state: dict) -> dict:
+    def PreCompute(self, N: DisNetManager, state: dict) -> dict: #预计算函数，用于在正式计算节点力之前进行一些必要的预处理，例如构建力计算所需的数据结构、进行FFT变换等，以提高后续节点力计算的效率，首先获取网络对象G，然后调用力计算对象（self.force）的pre_compute_force方法来执行预计算操作，传入网络对象作为参数；最后返回状态字典，预计算过程中可能会更新状态字典中的一些信息，例如存储预计算结果等，以供后续的节点力计算使用
         G = N.get_disnet(ExaDisNet)
         self.force.pre_compute_force(G.net)
         return state
     
-    def OneNodeForce(self, N: DisNetManager, state: dict, tag: Tag, update_state=True) -> np.array:
+    def OneNodeForce(self, N: DisNetManager, state: dict, tag: Tag, update_state=True) -> np.array: #计算网络中单个节点的力，首先检查状态字典中是否包含外加应力（applied_stress），如果没有则抛出错误提示缺少必要的参数；然后获取网络对象G，并根据提供的节点标签（tag）在网络中找到对应的节点索引；接着调用力计算对象（self.force）的compute_node_force方法来计算该节点的力，传入网络对象、节点索引和外加应力等参数；最后将计算得到的节点力（f）存储在状态字典中，如果update_state标志为True，则更新状态字典中的节点力信息；最后返回计算得到的节点力
         applied_stress = state["applied_stress"]
         G = N.get_disnet(ExaDisNet)
         # find node index

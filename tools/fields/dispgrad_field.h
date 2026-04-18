@@ -45,11 +45,11 @@ Mat33 DispGradientDueToSeg(const Vec3& p, const Vec3& p1, const Vec3& p2,
     double  U1[3][3], U2[3][3], U3[3][3];
     double  m8pi, m8pinu;
 
-    Mat33 dudx = Mat33().zero();
+    Mat33 dudx = Mat33().zero();  #计算位移梯度的函数，输入参数为场点坐标p，线段起点坐标p1，线段终点坐标p2，位错Burgers矢量b，核心宽度a和泊松比NU。输出为一个3x3的矩阵dudx，表示位移梯度。
 
     t[0] = p2.x - p1.x;
     t[1] = p2.y - p1.y;
-    t[2] = p2.z - p1.z;
+    t[2] = p2.z - p1.z;9+
 
     L2 = t[0]*t[0] + t[1]*t[1] + t[2]*t[2];
     if (L2 < 1.0e-20) return dudx;
@@ -57,51 +57,51 @@ Mat33 DispGradientDueToSeg(const Vec3& p, const Vec3& p1, const Vec3& p2,
 
     t[0] *= Linv;
     t[1] *= Linv;
-    t[2] *= Linv;
+    t[2] *= Linv;   #计算线段p1到p2的单位切向量t，并检查p1和p2是否重合，再单位化
 
     Rx = p.x - p1.x;
     Ry = p.y - p1.y;
-    Rz = p.z - p1.z;
+    Rz = p.z - p1.z;   #计算点p相对于p1的位置
 
-    Rdt = Rx*t[0] + Ry*t[1] + Rz*t[2];
+    Rdt = Rx*t[0] + Ry*t[1] + Rz*t[2];   #向量R再单位向量t上的投影Rdt，表示点p到线段分析的分量
     Rdtx = Rdt*t[0];
     Rdty = Rdt*t[1];
     Rdtz = Rdt*t[2];
 
     p0x = p1.x + Rdtx;
     p0y = p1.y + Rdty;
-    p0z = p1.z + Rdtz;
+    p0z = p1.z + Rdtz;    #计算投影点p0坐标
 
     d[0] = Rx - Rdtx;
     d[1] = Ry - Rdty;
-    d[2] = Rz - Rdtz;
+    d[2] = Rz - Rdtz;    #计算点p到投影点的偏差向量d
 
     s1 = (p1.x - p0x)*t[0] + (p1.y - p0y)*t[1] + (p1.z - p0z)*t[2];
-    s2 = (p2.x - p0x)*t[0] + (p2.y - p0y)*t[1] + (p2.z - p0z)*t[2];
+    s2 = (p2.x - p0x)*t[0] + (p2.y - p0y)*t[1] + (p2.z - p0z)*t[2];     //分别表示投影点 p0 到线段起点 p1 和终点 p2 的投影长度。
 
     a2 = a*a;
-    d2 = d[0]*d[0] + d[1]*d[1] + d[2]*d[2];
-    da2 = d2 + a2;
+    d2 = d[0]*d[0] + d[1]*d[1] + d[2]*d[2];   //计算偏差向量的平方长度
+    da2 = d2 + a2;    //计算总的平方和，用于描述点 p 和线段的影响结合的距离特性。
     da2inv = 1.0/da2;
-    Ra1 = sqrt(s1*s1 + da2);
+    Ra1 = sqrt(s1*s1 + da2);  //计算从投影点 p0 到线段起点 p1 的距离，考虑了 da2 的影响。Ra1 是一个修正后的距离，表示 p0 到 p1 的有效距离。
     Ra2 = sqrt(s2*s2 + da2);
     Ra1inv = 1.0/Ra1;
     Ra1inv3 = Ra1inv*Ra1inv*Ra1inv;
     Ra2inv = 1.0/Ra2;
     Ra2inv3 = Ra2inv*Ra2inv*Ra2inv;
 
-    J03 = da2inv*(s2*Ra2inv - s1*Ra1inv);
-    J13 = -Ra2inv + Ra1inv;
+    J03 = da2inv*(s2*Ra2inv - s1*Ra1inv);   //计算位移梯度表达式中的几个中间变量 J03, J13, J15, J25, J35，这些变量是根据线段的几何关系和点 p 的位置计算的，涉及到距离和投影长度的组合。
+    J13 = -Ra2inv + Ra1inv;     
     J15 = -1.0/3.0*(Ra2inv3 - Ra1inv3);
     J25 = 1.0/3.0*da2inv*(s2*s2*s2*Ra2inv3 - s1*s1*s1*Ra1inv3);
     J05 = da2inv*(2.0*J25 + s2*Ra2inv3 - s1*Ra1inv3);
     J35 = 2.0*da2*J15 - s2*s2*Ra2inv3 + s1*s1*Ra1inv3;
 
     for (i = 0; i < 3; i++) {
-        A = 3.0*a2*(d[i]*J05 - t[i]*J15) + 2.0*(d[i]*J03 - t[i]*J13);
+          A = 3.0*a2*(d[i]*J05 - t[i]*J15) + 2.0*(d[i]*J03 - t[i]*J13);   //计算一个中间变量 A，这个变量是根据偏差向量 d、单位切向量 t 和之前计算的 J03, J05, J13, J15 等变量组合而成的。A 可能代表了位移梯度表达式中的一个重要系数，反映了点 p 与线段之间的几何关系和位错效应。
         for (j = 0; j < 3; j++) {
             for (k = 0; k < 3; k++) {
-                Ab[i][j][k] = -A*t[j]*b[k];
+                Ab[i][j][k] = -A*t[j]*b[k];     //计算一个三维数组 Ab，其中每个元素 Ab[i][j][k] 是根据 A、t[j] 和 b[k] 计算的。这个数组可能用于后续的位移梯度计算，涉及到线段的几何特性和 Burgers 矢量的影响。
             }
         }
     }
@@ -113,7 +113,7 @@ Mat33 DispGradientDueToSeg(const Vec3& p, const Vec3& p1, const Vec3& p2,
         U2[0][i] = Ab[i][2][1] - Ab[i][1][2];
         U2[1][i] = Ab[i][0][2] - Ab[i][2][0];
         U2[2][i] = Ab[i][1][0] - Ab[i][0][1];
-    }
+    }   #
 
     double B111,B222,B333,B112,B113,B221,B223,B331,B332,B123;
 
@@ -197,7 +197,7 @@ struct DispGradIso {
     
     DispGradIso() {}
     DispGradIso(Params _params) {
-        params = _params;
+        params = _params;    //构造函数，接受一个 Params 结构体作为参数，并将其赋值给成员变量 params。Params 结构体包含了计算位移梯度所需的参数，如泊松比 NU 和核心宽度 a。
         if (params.NU < 0.0 || params.a < 0.0)
             ExaDiS_fatal("Error: invalid DispGradIso() parameter values\n");
     }
