@@ -51,9 +51,9 @@ SerialDisNet* make_infinite_dislocation(double Lbox, Vec3 b)
     Vec3 t(0.0, 0.0, 1.0);
     Vec3 plane_normal = cross(b, t).normalized();
 
-    int n1 = net->add_node(p1, UNCONSTRAINED);
-    int n2 = net->add_node(p2, UNCONSTRAINED);
-    net->add_seg(n1, n2, b, plane_normal);
+    net->add_node(p1, UNCONSTRAINED);
+    net->add_node(p2, UNCONSTRAINED);
+    net->add_seg(0, 1, b, plane_normal);
 
     return net;
 }
