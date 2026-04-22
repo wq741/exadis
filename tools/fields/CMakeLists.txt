@@ -1,6 +1,7 @@
 set(TARGETS
     stress_field
     dispgrad_field
+    disp_field
 )
 
 foreach(TARGET_NAME IN LISTS TARGETS)
